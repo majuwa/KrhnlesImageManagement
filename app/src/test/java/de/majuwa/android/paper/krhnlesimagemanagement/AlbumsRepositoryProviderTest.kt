@@ -137,7 +137,7 @@ class AlbumsRepositoryProviderTest {
         runTest {
             val first = provider.get().getOrThrow() as FakeAlbumsRepository
             credentials.save("https://two.example.com/dav/", "u2", "p2")
-            provider.get().getOrThrow()
+            val _ = provider.get().getOrThrow()
             assertEquals(1, first.closeCalls)
 
             val second = provider.current as FakeAlbumsRepository
@@ -161,7 +161,7 @@ class AlbumsRepositoryProviderTest {
     @Test
     fun `after logout get fails as not configured and drops the old repository`() =
         runTest {
-            provider.get().getOrThrow()
+            val _ = provider.get().getOrThrow()
             credentials.clear()
 
             val result = provider.get()

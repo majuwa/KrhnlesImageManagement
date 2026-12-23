@@ -94,8 +94,8 @@ class WebDavClientDownloadTest {
             server.enqueue(image(ByteArray(3), "application/octet-stream"))
             server.enqueue(MockResponse().setBody("abc").removeHeader("Content-Type"))
 
-            assertTrue(client.download(url(), 100L) { it.stream.readBytes() }.isSuccess)
-            assertTrue(client.download(url(), 100L) { it.stream.readBytes() }.isSuccess)
+            assertTrue(client.download(url(), 100L) { val _ = it.stream.readBytes() }.isSuccess)
+            assertTrue(client.download(url(), 100L) { val _ = it.stream.readBytes() }.isSuccess)
         }
 
     @Test
@@ -192,7 +192,7 @@ class WebDavClientDownloadTest {
         runTest {
             listOf("image/jpeg", "IMAGE/PNG", "image/heic", "image/avif", "image/x-adobe-dng", "image/webp").forEach {
                 server.enqueue(image(ByteArray(3), it))
-                assertTrue(it, client.download(url(), 100L) { body -> body.stream.readBytes() }.isSuccess)
+                assertTrue(it, client.download(url(), 100L) { body -> val _ = body.stream.readBytes() }.isSuccess)
             }
         }
 
@@ -210,7 +210,7 @@ class WebDavClientDownloadTest {
             assertRejected(image(ByteArray(3)).setHeader("Content-Encoding", "br"))
             server.enqueue(image(ByteArray(3)).setHeader("Content-Encoding", "identity"))
 
-            assertTrue(client.download(url(), 100L) { it.stream.readBytes() }.isSuccess)
+            assertTrue(client.download(url(), 100L) { val _ = it.stream.readBytes() }.isSuccess)
         }
 
     @Test
@@ -276,7 +276,7 @@ class WebDavClientDownloadTest {
                     async(Dispatchers.Default) {
                         client.download(url(), 10_000L) { downloaded ->
                             started.set(true)
-                            downloaded.stream.readBytes()
+                            val _ = downloaded.stream.readBytes()
                         }
                     }
                 // Give the request time to reach the stalled state, then cancel.

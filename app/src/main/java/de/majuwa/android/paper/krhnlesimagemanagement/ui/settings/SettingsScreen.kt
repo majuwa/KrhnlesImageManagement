@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -25,9 +27,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,7 +40,10 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -45,15 +52,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.editableText
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.majuwa.android.paper.krhnlesimagemanagement.R
 import de.majuwa.android.paper.krhnlesimagemanagement.model.BlurSensitivity
 import de.majuwa.android.paper.krhnlesimagemanagement.model.CredentialCorruption
+import kotlinx.coroutines.flow.drop
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -353,14 +362,21 @@ private fun BlurSensitivitySetting(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            val sliderState =
+                remember {
+                    SliderState(
+                        value = level.ordinal.toFloat(),
+                        steps = levels.size - 2,
+                        trackRange = 0f..levels.lastIndex.toFloat(),
+                    )
+                }
+            SideEffect { sliderState.value = level.ordinal.toFloat() }
             Slider(
-                value = level.ordinal.toFloat(),
+                state = sliderState,
                 onValueChange = { value ->
                     val selected = levels[value.roundToInt().coerceIn(0, levels.lastIndex)]
                     if (selected != level) onLevelChange(selected)
                 },
-                valueRange = 0f..levels.lastIndex.toFloat(),
-                steps = levels.size - 2,
                 modifier =
                     Modifier
                         .testTag("blurSensitivitySlider")
@@ -515,13 +531,24 @@ private fun ManualConfigContent(
 
     Spacer(modifier = Modifier.height(8.dp))
 
-    OutlinedTextField(
-        value = uiState.manualPassword,
-        onValueChange = { viewModel.onManualPasswordChange(it) },
+    // Plain remember, not rememberTextFieldState(): the password must not be written to saved instance state.
+    val passwordState = remember { TextFieldState(uiState.manualPassword) }
+    LaunchedEffect(passwordState) {
+        snapshotFlow { passwordState.text.toString() }
+            // The first value is what the ViewModel already has; reporting it would clear a shown error.
+            .drop(1)
+            .collect { viewModel.onManualPasswordChange(it) }
+    }
+    OutlinedSecureTextField(
+        state = passwordState,
         label = { Text(stringResource(R.string.label_password)) },
-        singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
-        modifier = Modifier.fillMaxWidth(),
+        textObfuscationMode = TextObfuscationMode.Hidden,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                // The secure field hands accessibility services the typed text, which TalkBack can read
+                // aloud. Give them one bullet per character instead, as the platform EditText does.
+                .semantics { editableText = AnnotatedString("\u2022".repeat(passwordState.text.length)) },
     )
 
     Spacer(modifier = Modifier.height(16.dp))

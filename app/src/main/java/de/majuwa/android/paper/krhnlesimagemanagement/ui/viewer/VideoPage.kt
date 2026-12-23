@@ -23,10 +23,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -259,8 +261,15 @@ private fun VideoControls(
             )
         }
         val seekDescription = stringResource(R.string.cd_video_seek)
+        // The track range is fixed per state, so a newly known duration needs a new one.
+        val sliderValue = positionMs.coerceIn(0L, maxOf(durationMs, 0L)).toFloat()
+        val sliderState =
+            remember(playback, durationMs) {
+                SliderState(value = sliderValue, trackRange = 0f..maxOf(durationMs, 1L).toFloat())
+            }
+        SideEffect { sliderState.value = sliderValue }
         Slider(
-            value = positionMs.coerceIn(0L, maxOf(durationMs, 0L)).toFloat(),
+            state = sliderState,
             onValueChange = {
                 dragging = true
                 positionMs = it.toLong()
@@ -269,7 +278,6 @@ private fun VideoControls(
                 playback.seekTo(positionMs)
                 dragging = false
             },
-            valueRange = 0f..maxOf(durationMs, 1L).toFloat(),
             enabled = durationMs > 0L,
             modifier =
                 Modifier

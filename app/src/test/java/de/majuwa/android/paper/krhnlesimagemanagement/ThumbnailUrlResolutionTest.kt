@@ -223,10 +223,10 @@ class ThumbnailUrlResolutionTest {
                         }
                 }
             val r = repo(checkTimeoutMs = 1_500, backoffMs = 50)
-            val first = measureTimeMillis { r.listPhotos(albumHref) {}.getOrThrow() }
+            val first = measureTimeMillis { val _ = r.listPhotos(albumHref) {}.getOrThrow() }
             assertTrue("first check is awaited, took $first", first >= 1_400)
             delay(100) // past the backoff: a retry is due
-            val second = measureTimeMillis { r.listPhotos(albumHref) {}.getOrThrow() }
+            val second = measureTimeMillis { val _ = r.listPhotos(albumHref) {}.getOrThrow() }
             assertTrue("retry must not block the listing, took $second", second < 700)
         }
 
@@ -248,7 +248,7 @@ class ThumbnailUrlResolutionTest {
                     }
                 }
             val r = repo()
-            r.listPhotos(albumHref) {}.getOrThrow()
+            val _ = r.listPhotos(albumHref) {}.getOrThrow()
             assertTrue("describe and PROPFIND must be in flight together", concurrent)
             assertTrue(isPreview(r.thumbnailUrl(photo)!!))
         }

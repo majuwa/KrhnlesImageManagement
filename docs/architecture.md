@@ -145,6 +145,8 @@ Credentials are stored securely:
 - `CredentialRepository.credentialState` exposes `CredentialState.Missing / Valid / Corrupted(reason)`; `SettingsViewModel` maps it to `SettingsUiState.credentialProblem` and the login screen shows a localized banner explaining why the user must log in again (issue #31 / #50)
 - If obtaining the key or initialising the cipher during encryption fails with an error classified as `KEY_INVALIDATED` (same cause-chain predicate as decrypt), `CredentialCipher.encrypt()` deletes the key, regenerates it, and retries once, so re-login after a security-settings change succeeds; other errors propagate without deleting the key
 
+**Password entry:** the manual login uses `OutlinedSecureTextField`. Its semantics `editableText` is overridden with one bullet per character, because Compose would otherwise hand accessibility services the typed password in plain text (the value-based field it replaced masked it). The `TextFieldState` is held in a plain `remember`, so the password is never written to saved instance state.
+
 ## Navigation & Album State Scoping
 
 `KrhnlesApp.kt` hosts a single `NavHost`. The album flow is split into one ViewModel per responsibility, each scoped to the back-stack entry of the route that owns it (issues #29 / #48):

@@ -272,7 +272,7 @@ class AlbumsRepositoryStreamingTest {
         serve(albumWithPhotos(250))
         val reported = mutableListOf<Int>()
 
-        listPhotos(createRepo()) { synchronized(reported) { reported += it } }.getOrThrow()
+        val _ = listPhotos(createRepo()) { synchronized(reported) { reported += it } }.getOrThrow()
 
         assertEquals(listOf(100, 200, 250), reported)
     }
@@ -292,7 +292,7 @@ class AlbumsRepositoryStreamingTest {
     fun `the PROPFIND carries credentials for the configured origin`() {
         serve(albumWithPhotos(1))
 
-        listPhotos(createRepo()).getOrThrow()
+        val _ = listPhotos(createRepo()).getOrThrow()
 
         val propfind =
             generateSequence { server.takeRequest(1, TimeUnit.SECONDS) }

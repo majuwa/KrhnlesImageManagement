@@ -131,7 +131,9 @@ class PhotoGridViewModel
             cancelUploadJob =
                 viewModelScope.launch {
                     try {
-                        cancelUploadWork(workManager, workId)
+                        // Whether a cancel was issued does not matter: the banner follows the work state.
+                        val issued = cancelUploadWork(workManager, workId)
+                        Log.d(TAG, "Upload cancel issued: $issued")
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {

@@ -130,7 +130,7 @@ class AlbumsRepositoryListingTest {
             repo = createRepo()
             servePhotos(propfindResponse(multistatus("/remote.php/dav/files/user/Album/" to null)))
 
-            repo.listPhotos("/remote.php/dav/files/user/Album/").getOrThrow()
+            val _ = repo.listPhotos("/remote.php/dav/files/user/Album/").getOrThrow()
 
             val propfind =
                 generateSequence { server.takeRequest(1, java.util.concurrent.TimeUnit.SECONDS) }

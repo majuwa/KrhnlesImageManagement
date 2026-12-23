@@ -48,7 +48,7 @@ class DigestCountingInputStreamTest {
     @Test
     fun `hex can be read again without disturbing the digest`() {
         val stream = DigestCountingInputStream(ByteArrayInputStream(content))
-        stream.readBytes()
+        val _ = stream.readBytes()
         assertEquals(stream.sha256Hex(), stream.sha256Hex())
     }
 

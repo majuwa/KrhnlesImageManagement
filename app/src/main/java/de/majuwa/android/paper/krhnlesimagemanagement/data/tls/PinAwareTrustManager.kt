@@ -93,13 +93,13 @@ internal class PinAwareTrustManager(
         chain: Array<out X509Certificate>?,
         authType: String?,
         socket: Socket?,
-    ) = checkClient(chain, authType) { extendedDelegate()?.checkClientTrusted(chain, authType, socket) }
+    ) = checkClient(chain, authType) { it.checkClientTrusted(chain, authType, socket) }
 
     override fun checkClientTrusted(
         chain: Array<out X509Certificate>?,
         authType: String?,
         engine: SSLEngine?,
-    ) = checkClient(chain, authType) { extendedDelegate()?.checkClientTrusted(chain, authType, engine) }
+    ) = checkClient(chain, authType) { it.checkClientTrusted(chain, authType, engine) }
 
     override fun checkClientTrusted(
         chain: Array<out X509Certificate>?,
@@ -113,9 +113,10 @@ internal class PinAwareTrustManager(
     private fun checkClient(
         chain: Array<out X509Certificate>?,
         authType: String?,
-        extended: () -> Unit?,
+        extended: (X509ExtendedTrustManager) -> Unit,
     ) {
-        extended() ?: delegate.checkClientTrusted(chain, authType)
+        val manager = extendedDelegate()
+        if (manager != null) extended(manager) else delegate.checkClientTrusted(chain, authType)
     }
 
     /** The delegate rejected [chain]: accept only the exact pinned leaf, otherwise rethrow (and capture). */

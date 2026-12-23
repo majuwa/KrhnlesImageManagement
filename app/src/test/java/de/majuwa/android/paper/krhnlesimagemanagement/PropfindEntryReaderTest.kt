@@ -267,7 +267,7 @@ class PropfindEntryReaderTest {
     fun `token limiter rejects one oversized tag`() {
         val xml = "<r " + "a".repeat(100) + "/>"
         assertThrows(MalformedMultistatusException::class.java) {
-            XmlTokenSizeLimitingInputStream(xml.byteInputStream(), 64).readBytes()
+            val _ = XmlTokenSizeLimitingInputStream(xml.byteInputStream(), 64).readBytes()
         }
     }
 

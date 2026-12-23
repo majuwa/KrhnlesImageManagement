@@ -1,6 +1,7 @@
 package de.majuwa.android.paper.krhnlesimagemanagement.ui
 
 import android.app.Application
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -21,6 +22,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextLayoutResult
 import de.majuwa.android.paper.krhnlesimagemanagement.data.WebDavHttpException
 import de.majuwa.android.paper.krhnlesimagemanagement.fakes.FakeCredentialRepository
 import de.majuwa.android.paper.krhnlesimagemanagement.fakes.FakeTrustedCertificateRepository
@@ -169,6 +173,45 @@ class SettingsScreenTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
     }
 
+    // ── Manual login ─────────────────────────────────────────────────────────
+
+    @Test
+    fun `manual password field is masked and reports every edit to the view model`() {
+        val viewModel = createLoggedOutViewModel()
+        viewModel.toggleManualConfig()
+        viewModel.onManualPasswordChange("abc")
+        composeTestRule.setContent {
+            KrhnlesImageManagementTheme {
+                SettingsScreen(viewModel = viewModel, onNavigateBack = {})
+            }
+        }
+        val field = composeTestRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
+
+        field.performScrollTo().performTextInput("def")
+        composeTestRule.waitForIdle()
+
+        assertEquals("abcdef", viewModel.uiState.value.manualPassword)
+        // What is drawn, and what an accessibility service receives.
+        val layouts = mutableListOf<TextLayoutResult>()
+        field.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { val _ = it(layouts) }
+        assertEquals(
+            "\u2022".repeat("abcdef".length),
+            layouts
+                .single()
+                .layoutInput.text.text,
+        )
+        val node = field.fetchSemanticsNode()
+        val info =
+            (node.root as ViewRootForTest).view.accessibilityNodeProvider.createAccessibilityNodeInfo(node.id)
+        assertTrue(info!!.isPassword)
+        assertEquals("ACCESSIBILITY_TEXT", "\u2022".repeat("abcdef".length), info.text.toString())
+
+        field.performTextClearance()
+        composeTestRule.waitForIdle()
+
+        assertEquals("", viewModel.uiState.value.manualPassword)
+    }
+
     // ── Blur sensitivity (issue #20 / #39) ───────────────────────────────────
 
     private fun setSettingsContent(viewModel: SettingsViewModel) {
@@ -211,18 +254,18 @@ class SettingsScreenTest {
         )
         val slider = composeTestRule.onNodeWithTag("blurSensitivitySlider").performScrollTo()
 
-        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(2f) }
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { val _ = it(2f) }
         composeTestRule.waitUntil { store.blurSensitivityValue() == BlurSensitivity.HIGH }
         composeTestRule.waitForIdle()
         assertEquals("High", stateDescription())
 
-        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { val _ = it(0f) }
         composeTestRule.waitUntil { store.blurSensitivityValue() == BlurSensitivity.LOW }
         composeTestRule.waitForIdle()
         assertEquals("Low", stateDescription())
         assertEquals("exactly one save per new level", 2, store.blurSaveCount)
 
-        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { val _ = it(0f) }
         composeTestRule.waitForIdle()
         assertEquals("re-setting the current level does not save", 2, store.blurSaveCount)
     }
