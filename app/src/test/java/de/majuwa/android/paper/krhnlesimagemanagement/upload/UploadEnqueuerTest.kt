@@ -145,7 +145,7 @@ class UploadEnqueuerTest {
 
         await(job)
 
-        works().single()
+        val _ = works().single()
         val queueFile = context.noBackupFilesDir.listFiles()!!.single { it.name.startsWith("upload_queue_") }
         val entries = JSONObject(queueFile.readText()).getJSONArray("photos")
         assertEquals(3, entries.length())

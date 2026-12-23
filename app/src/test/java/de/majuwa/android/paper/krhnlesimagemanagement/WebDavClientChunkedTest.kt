@@ -335,7 +335,7 @@ class WebDavClientChunkedTest {
             server.enqueue(MockResponse().setResponseCode(201))
             val sub = clientFor("/nextcloud/remote.php/dav/files/alice/")
 
-            sub.createChunkedUpload(id, "V", "a.mp4", 1L).getOrThrow()
+            val _ = sub.createChunkedUpload(id, "V", "a.mp4", 1L).getOrThrow()
 
             val request = server.takeRequest()
             assertEquals("/nextcloud/remote.php/dav/uploads/alice/$id", request.path)

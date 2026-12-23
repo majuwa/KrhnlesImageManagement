@@ -66,7 +66,7 @@ class MainActivityLaunchRequestTest {
 
     @After
     fun tearDown() {
-        controllers.forEach { runCatching { it.pause().stop().destroy() } }
+        controllers.forEach { val _ = runCatching { it.pause().stop().destroy() } }
     }
 
     private fun pendingOf(activity: MainActivity) =

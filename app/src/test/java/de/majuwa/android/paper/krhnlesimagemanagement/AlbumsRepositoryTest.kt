@@ -581,7 +581,12 @@ class AlbumsRepositoryTest {
                 )
                 other.enqueue(MockResponse().setResponseCode(404))
 
-                runCatching { repo.downloadBitmapForHash(server.url("/remote.php/dav/files/user/A/x.jpg").toString()) }
+                val _ =
+                    runCatching {
+                        repo.downloadBitmapForHash(
+                            server.url("/remote.php/dav/files/user/A/x.jpg").toString(),
+                        )
+                    }
 
                 val request = other.takeRequest()
                 assertNull("Authorization leaked to another origin", request.getHeader("Authorization"))
@@ -657,11 +662,12 @@ class AlbumsRepositoryTest {
             repo = createRepo(baseFolder = "Photos")
             server.enqueue(MockResponse().setResponseCode(404))
 
-            runCatching {
-                repo.downloadBitmapForHash(
-                    server.url("/index.php/apps/memories/api/image/preview/42?x=512&y=512&a=1").toString(),
-                )
-            }
+            val _ =
+                runCatching {
+                    repo.downloadBitmapForHash(
+                        server.url("/index.php/apps/memories/api/image/preview/42?x=512&y=512&a=1").toString(),
+                    )
+                }
 
             assertEquals("/index.php/apps/memories/api/image/preview/42?x=512&y=512&a=1", server.takeRequest().path)
         }

@@ -211,7 +211,7 @@ class FullscreenViewerVideoTest {
 
         composeTestRule
             .onNodeWithContentDescription("Video position")
-            .performSemanticsAction(SemanticsActions.SetProgress) { it(60_000f) }
+            .performSemanticsAction(SemanticsActions.SetProgress) { val _ = it(60_000f) }
         composeTestRule.waitForIdle()
 
         assertEquals(listOf(60_000L), fake.seeks)
